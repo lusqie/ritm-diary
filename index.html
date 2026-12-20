@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10151e">
+<title>Ритм — дневник питания и тренировок</title>
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="shell">
+<aside class="side">
+<div class="brand"><span class="mark"><svg viewBox="0 0 24 24"><path d="M2 13h5l3-8 4 15 3-7h5"/></svg></span>Ритм</div>
+<nav id="nav" class="nav" aria-label="Разделы"></nav>
+<div class="sidefoot">Локальный режим<br>Данные хранятся в этом браузере</div>
+</aside>
+<main>
+<header class="top"><div><div class="eyebrow">Личный дневник</div><h1 id="title"></h1></div>
+<div class="dates"><button data-act="prev" aria-label="Предыдущий день">‹</button><input id="date" type="date" aria-label="Дата"><button data-act="next" aria-label="Следующий день">›</button><button data-act="today">Сегодня</button></div></header>
+<div id="view"></div>
+</main></div>
+<div id="modal" class="overlay hidden"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="cardhead"><h2 id="modalTitle"></h2><button data-act="close" aria-label="Закрыть">×</button></div><div id="modalBody"></div></section></div>
+<div id="toast" class="hidden" role="status"></div>
+<div id="timer" class="timer hidden"><div class="row">Отдых <strong id="clock">01:30</strong><button class="small" data-act="timerAdd">+30 с</button><button class="small" data-act="timerStop">Стоп</button></div></div>
+<script src="app.js"></script>
+</body>
+</html>
