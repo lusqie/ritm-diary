@@ -19,3 +19,7 @@
 .installApp{background:var(--sub);color:var(--green);border-color:var(--line);font-weight:600}
 @media(max-width:850px){.side{gap:8px}.installApp{align-self:flex-start;padding:5px 10px}}
 @media(display-mode:standalone){.installApp{display:none!important}}
+.photoFile{display:inline-flex;align-items:center;cursor:pointer;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--sub);color:var(--text);font-size:15px}
+.photoFile input{position:absolute;width:1px;height:1px;opacity:0}
+.photoFile:focus-within{outline:2px solid var(--blue)}
+.photoPreview{display:block;max-width:100%;max-height:220px;object-fit:contain;margin:12px auto;border-radius:12px}

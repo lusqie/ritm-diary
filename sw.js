@@ -1,9 +1,10 @@
-const CACHE = 'ritm-pwa-v1';
+const CACHE = 'ritm-pwa-v2';
 const base = self.registration.scope;
 const files = [
   './', './index.html', './styles.css', './app.js', './manifest.webmanifest',
   './icon.svg', './icons/icon-192.png', './icons/icon-512.png',
-  './icons/maskable-512.png', './icons/apple-touch.png'
+  './icons/maskable-512.png', './icons/apple-touch.png', './photo-foods.js',
+  './photo.js', './photo-worker.js'
 ].map(path => new URL(path, base).href);
 const known = new Set(files);
 self.addEventListener('install', event => {
