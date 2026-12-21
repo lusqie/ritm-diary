@@ -1,4 +1,4 @@
-const CACHE = 'ritm-pwa-v4';
+const CACHE = 'ritm-pwa-v5';
 const base = self.registration.scope;
 const files = [
   './', './index.html', './styles.css', './app.js', './manifest.webmanifest',
@@ -7,6 +7,9 @@ const files = [
   './styles.css?v=4', './app.js?v=4', './photo-foods.js?v=4', './photo-v4.js?v=4',
   './photo-worker-v4.js?v=4', './photo-labels-v4.js', './photo-embeddings.json?v=4',
   './ai/ort.wasm.min.js', './ai/ort-wasm-simd-threaded.mjs'
+  , './styles.css?v=5', './app.js?v=5', './photo-foods.js?v=5',
+  './portion-v5.js?v=5', './photo-v5.js?v=5', './photo-worker-v5.js?v=5',
+  './photo-background.json?v=5'
 ].map(path => new URL(path, base).href);
 const known = new Set(files);
 const runtimeFiles=new Set([new URL('./ai/ort-wasm-simd-threaded.wasm',base).href]);
