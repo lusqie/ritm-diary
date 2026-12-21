@@ -14,13 +14,14 @@ function openPhoto(){
       <label class="photoFile">Галерея<input id="photoGallery" type="file" accept="image/*"></label>
     </div>
     <img id="photoPreview" class="photoPreview hidden" alt="Выбранное блюдо">
-    <p class="note">При первом распознавании браузер скачает модель около 93 МБ. Фото обрабатывается на устройстве.</p>
+    <p class="note">При первом распознавании браузер скачает модель около 89 МБ. Фото обрабатывается на устройстве.</p>
     <div class="actions"><button id="photoAnalyze" class="primary" type="button" disabled>Распознать</button>
       <button id="photoManual" type="button">Выбрать вручную</button></div>
     <p id="photoStatus" class="note" role="status"></p>
     <form id="photoForm" class="hidden">
       <hr class="divider">
       <p class="muted">Проверьте название и значения на 100 г. Укажите фактический вес порции. Масло и соусы можно добавить отдельно.</p>
+      <div id="photoSuggestions" class="photoSuggestions"></div>
       <div class="fields section">
         <label class="span">Продукт или блюдо<select id="photoChoice"></select></label>
         ${field('Вес порции, г','grams','number','','min="0.1" max="100000" step="any"')}
@@ -49,11 +50,35 @@ function selectPhoto(file){
   $('photoPreview').src=photoState.url;$('photoPreview').classList.remove('hidden');
   $('photoAnalyze').disabled=false;$('photoStatus').textContent='Фото готово.';
 }
-function analyzePhoto(){
+async function photoViews(){
+  const image=new Image();
+  image.src=photoState.url;
+  await image.decode();
+  const w=image.naturalWidth,h=image.naturalHeight;
+  if(!w||!h)throw Error('Не удалось прочитать фото');
+  const boxes=[[0,0,1,1],[0,0,.62,.62],[.38,0,.62,.62],[0,.38,.62,.62],[.38,.38,.62,.62]];
+  return Promise.all(boxes.map(([x,y,bw,bh])=>new Promise((resolve,reject)=>{
+    const canvas=document.createElement('canvas'),sw=w*bw,sh=h*bh,scale=Math.min(1,640/Math.max(sw,sh));
+    canvas.width=Math.max(1,Math.round(sw*scale));canvas.height=Math.max(1,Math.round(sh*scale));
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(image,w*x,h*y,sw,sh,0,0,canvas.width,canvas.height);
+    canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Не удалось обработать фото')),'image/jpeg',.9);
+  })));
+}
+async function analyzePhoto(){
   if(!photoState?.file)return;
   photoState.worker?.terminate();
+  $('photoAnalyze').disabled=true;
+  const state=photoState,file=photoState.file;
+  let views;
+  try{views=await photoViews()}catch(e){
+    if(photoState===state){$('photoStatus').textContent='Не удалось прочитать фото. Попробуйте JPG или PNG.';$('photoAnalyze').disabled=false}
+    return;
+  }
+  if(photoState!==state||photoState.file!==file)return;
   const worker=new Worker('./photo-worker.js',{type:'module'});
-  photoState.worker=worker;$('photoAnalyze').disabled=true;
+  photoState.worker=worker;
   const failed=message=>{
     if(!photoState||photoState.worker!==worker)return;
     $('photoStatus').textContent='Распознавание недоступно. Проверьте интернет и попробуйте ещё раз или выберите продукт вручную.';
@@ -66,22 +91,27 @@ function analyzePhoto(){
     if(data.type==='status')$('photoStatus').textContent=data.text;
     if(data.type==='error')failed(data.message);
     if(data.type==='results'){
-      $('photoStatus').textContent='Проверьте предложенное блюдо. Модель определяет основной тип блюда, вес нужно указать самостоятельно.';
+      $('photoStatus').textContent='Выберите найденные продукты по очереди и укажите вес каждого. Если нужного нет, выберите его из списка.';
       $('photoAnalyze').disabled=false;showPhotoChoices(data.results);
     }
   };
-  worker.postMessage({type:'classify',file:photoState.file});
+  worker.postMessage({type:'classify',views});
 }
 function photoItem(key){
   if(key.startsWith('photo:'))return photoFoods.find(f=>f.label===key.slice(6));
   if(key.startsWith('food:'))return findFood(key.slice(5));
 }
 function showPhotoChoices(results){
-  const select=$('photoChoice'),suggestions=results.map(r=>photoFoods.find(f=>f.label===r.label)).filter(Boolean);
+  const select=$('photoChoice'),suggestions=results.map(r=>({key:r.key,group:r.group,item:photoItem(r.key)})).filter(r=>r.item);
   const option=(key,name)=>'<option value="'+esc(key)+'">'+esc(name)+'</option>';
-  select.innerHTML=(suggestions.length?'<optgroup label="Предложения ИИ">'+suggestions.map(f=>option('photo:'+f.label,f.name)).join('')+'</optgroup>':'')+
+  select.innerHTML='<option value="">Выберите продукт</option>'+(suggestions.length?'<optgroup label="Предложения ИИ">'+suggestions.map(r=>option(r.key,r.item.name)).join('')+'</optgroup>':'')+
     '<optgroup label="Типовые блюда">'+photoFoods.map(f=>option('photo:'+f.label,f.name)).join('')+'</optgroup>'+
     '<optgroup label="Продукты дневника">'+allFoods().map(f=>option('food:'+f.id,f.name)).join('')+'</optgroup>';
+  const groupNames=[...new Set(suggestions.map(r=>r.group))];
+  $('photoSuggestions').innerHTML=suggestions.length?'<p class="note">Возможные варианты. Выберите подходящие продукты.</p>'+groupNames.map(group=>'<p class="note">'+esc(group)+'</p><div class="actions">'+suggestions.map((r,i)=>r.group===group?'<button type="button" class="small" data-suggestion="'+i+'">'+esc(r.item.name)+'</button>':'').join('')+'</div>').join(''):'';
+  $('photoSuggestions').querySelectorAll('[data-suggestion]').forEach(b=>b.onclick=()=>{
+    select.value=suggestions[+b.dataset.suggestion].key;fillPhotoMacros();
+  });
   $('photoForm').classList.remove('hidden');
   select.onchange=fillPhotoMacros;fillPhotoMacros();
   $('photoAdd').onclick=()=>addPhotoLine();
@@ -96,7 +126,7 @@ function showPhotoChoices(results){
 }
 function fillPhotoMacros(){
   const item=photoItem($('photoChoice').value),form=$('photoForm');
-  if(item)for(const k of ['k','p','f','c'])form.elements[k].value=item[k];
+  for(const k of ['k','p','f','c'])form.elements[k].value=item?item[k]:0;
 }
 function addPhotoLine(){
   const form=$('photoForm'),grams=num(form.elements.grams.value),item=photoItem($('photoChoice').value);

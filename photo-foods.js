@@ -1,5 +1,16 @@
 // Approximate values per 100 g of prepared food. Users can edit every value.
 const photoFoods=[
+  ['chicken_breast_cooked','Куриная грудка, готовая',165,31,3.6,0],
+  ['buckwheat_cooked','Гречка варёная',110,4.2,1.1,21.3],
+  ['rice_cooked','Рис варёный',130,2.7,0.3,28.2],
+  ['pasta_cooked','Макароны варёные',158,5.8,0.9,30.9],
+  ['potato_boiled','Картофель варёный',87,1.9,0.1,20.1],
+  ['oatmeal_cooked','Овсяная каша на воде',71,2.5,1.5,12],
+  ['lentils_cooked','Чечевица варёная',116,9,0.4,20],
+  ['chicken_thigh_cooked','Куриное бедро, готовое',209,26,10.9,0],
+  ['turkey_cooked','Индейка, готовая',150,29,3,0],
+  ['beef_cooked','Говядина, готовая',210,26,12,0],
+  ['fried_egg','Яичница',196,14,15,1],
   ['apple_pie','Яблочный пирог',237,2.4,11.4,34.6],
   ['baby_back_ribs','Свиные рёбрышки',330,24,24,5],
   ['baklava','Пахлава',428,6,22,53],

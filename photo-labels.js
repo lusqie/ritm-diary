@@ -1,0 +1,42 @@
+// Labels used to compare image and text embeddings. Keys match diary food IDs.
+export const foodLabels=[
+  ['photo:chicken_breast_cooked','grilled chicken breast fillet, golden browned chicken breast meat'],
+  ['photo:buckwheat_cooked','boiled buckwheat kasha, brown triangular buckwheat groats porridge'],
+  ['photo:rice_cooked','boiled white rice grains'],
+  ['photo:pasta_cooked','cooked pasta noodles'],
+  ['photo:potato_boiled','boiled potatoes'],
+  ['photo:oatmeal_cooked','cooked oatmeal porridge'],
+  ['photo:chicken_thigh_cooked','cooked chicken thigh meat'],
+  ['photo:turkey_cooked','roasted turkey breast'],
+  ['photo:beef_cooked','cooked beef meat'],
+  ['photo:fried_egg','fried eggs'],
+  ['food:b2','whole boiled eggs'],['food:b3','egg whites'],
+  ['food:b9','slices of rye bread'],['food:b10','slices of white wheat bread'],
+  ['food:b11','cottage cheese curd'],['food:b12','low fat cottage cheese'],
+  ['food:b13','plain yogurt'],['food:b14','milk'],['food:b15','slices of hard cheese'],
+  ['food:b16','kefir drink'],['food:b20','canned tuna fish'],['food:b21','cooked white cod fish'],
+  ['food:b22','banana fruit'],['food:b23','apple fruit'],['food:b24','orange fruit'],
+  ['food:b25','pear fruit'],['food:b26','sliced avocado'],['food:b27','tomato slices'],
+  ['food:b28','cucumber slices'],['food:b29','broccoli florets'],['food:b30','carrots'],
+  ['food:b31','fresh spinach'],['food:b34','almonds'],['photo:lentils_cooked','cooked lentils'],
+  ['food:b37','cooked beans'],
+  ['photo:grilled_salmon','grilled salmon fish fillet'],
+  ['photo:omelette','egg omelette'],['photo:caesar_salad','caesar salad'],
+  ['photo:greek_salad','greek salad with feta'],['photo:caprese_salad','tomato mozzarella salad'],
+  ['photo:pizza','pizza slice'],['photo:spaghetti_bolognese','spaghetti with meat sauce'],
+  ['photo:pancakes','pancakes'],['photo:hummus','hummus dip'],['photo:guacamole','guacamole'],
+  ['photo:french_fries','french fries'],['photo:dumplings','boiled dumplings'],
+  ['photo:chicken_curry','chicken curry'],['photo:steak','beef steak'],
+  ['photo:lasagna','lasagna'],['photo:risotto','risotto'],['photo:sushi','sushi'],
+  ['photo:ramen','ramen noodle soup'],['photo:apple_pie','apple pie'],
+  ['photo:cheesecake','cheesecake'],['photo:ice_cream','ice cream']
+];
+export const foodGroups={
+  'Крупы и бобовые':['photo:buckwheat_cooked','photo:rice_cooked','photo:oatmeal_cooked','photo:lentils_cooked','photo:pasta_cooked','food:b37'],
+  'Мясо и птица':['photo:chicken_breast_cooked','photo:chicken_thigh_cooked','photo:turkey_cooked','photo:beef_cooked','photo:steak','photo:chicken_curry'],
+  'Рыба':['photo:grilled_salmon','food:b20','food:b21'],
+  'Яйца и молочные':['photo:fried_egg','photo:omelette','food:b2','food:b3','food:b11','food:b12','food:b13','food:b14','food:b15','food:b16'],
+  'Овощи и салаты':['photo:potato_boiled','food:b26','food:b27','food:b28','food:b29','food:b30','food:b31','photo:caesar_salad','photo:greek_salad','photo:caprese_salad'],
+  'Фрукты':['food:b22','food:b23','food:b24','food:b25'],
+  'Другие блюда':['food:b9','food:b10','food:b34','photo:omelette','photo:pizza','photo:spaghetti_bolognese','photo:pancakes','photo:hummus','photo:guacamole','photo:french_fries','photo:dumplings','photo:lasagna','photo:risotto','photo:sushi','photo:ramen','photo:apple_pie','photo:cheesecake','photo:ice_cream']
+};
