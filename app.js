@@ -279,3 +279,27 @@ e.sets.map((s,j)=>{let key=w.id+'|'+i+'|'+j;return '<div class="setrow"><small>'
 '<div class="actions">'+button('+ Упражнение','addExercise',w.id)+'</div></div>';
 }
 render();
+let installPrompt=null;
+window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();
+  installPrompt=event;
+});
+window.addEventListener('appinstalled',()=>{
+  installPrompt=null;
+  $('installApp').classList.add('hidden');
+  toast('Ритм установлен');
+});
+$('installApp').addEventListener('click',async()=>{
+  if(installPrompt){
+    const prompt=installPrompt;
+    installPrompt=null;
+    await prompt.prompt();
+    return;
+  }
+  modal('Установка приложения','<p>На Android откройте меню Chrome и выберите «Установить приложение» или «Добавить на главный экран».</p><p class="section">На iPhone откройте сайт в Safari, нажмите «Поделиться» и выберите «На экран Домой».</p><div class="actions">'+button('Понятно','close','','primary')+'</div>');
+});
+if('serviceWorker' in navigator && window.isSecureContext && location.protocol!=='file:'){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('Не удалось включить офлайн-режим',error));
+  });
+}

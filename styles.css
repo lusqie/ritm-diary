@@ -16,3 +16,6 @@
 .setdetail select{padding:6px}
 .setdetail .actions{gap:4px}
 .setdetail .actions button{flex:1}
+.installApp{background:var(--sub);color:var(--green);border-color:var(--line);font-weight:600}
+@media(max-width:850px){.side{gap:8px}.installApp{align-self:flex-start;padding:5px 10px}}
+@media(display-mode:standalone){.installApp{display:none!important}}
