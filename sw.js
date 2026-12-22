@@ -1,6 +1,7 @@
-const CACHE = 'ritm-pwa-v5';
+const CACHE = 'ritm-pwa-v6';
 const base = self.registration.scope;
 const files = [
+  './catalog-v6.js?v=6', './app.js?v=6',
   './', './index.html', './styles.css', './app.js', './manifest.webmanifest',
   './icon.svg', './icons/icon-192.png', './icons/icon-512.png',
   './icons/maskable-512.png', './icons/apple-touch.png', './photo-foods.js',

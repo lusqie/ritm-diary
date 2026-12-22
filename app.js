@@ -38,8 +38,8 @@ let selected=dateKey(),tab=0,toastHandle;
 function toast(s){$('toast').textContent=s;$('toast').classList.remove('hidden');clearTimeout(toastHandle);toastHandle=setTimeout(()=>$('toast').classList.add('hidden'),3200)}
 function day(){return db.days[selected]??(db.days[selected]={food:[],water:[],activity:[],workouts:[]})}
 function peek(){return db.days[selected]||{food:[],water:[],activity:[],workouts:[]}}
-const allFoods=()=>[...seed,...db.foods];
-const findFood=id=>allFoods().find(f=>f.id===id);
+const allFoods=()=>[...NUTRITION_CATALOG.products,...NUTRITION_CATALOG.recipes,...seed.filter(f=>['b11','b12','b14','b15','b16','b26','b36','b37'].includes(f.id)),...db.foods];
+const findFood=id=>allFoods().find(f=>f.id===id)||seed.find(f=>f.id===id);
 const zero=()=>({k:0,p:0,f:0,c:0});
 function scale(f,g){return Object.fromEntries(['k','p','f','c'].map(k=>[k,num(f[k])*g/100]))}
 function sum(arr){return arr.reduce((a,b)=>{for(let k of Object.keys(a))a[k]+=num(b[k]);return a},zero())}
@@ -87,7 +87,16 @@ let groups=[same.slice(0,Math.max(0,idx)).reverse(),...dates.map(d=>[...db.days[
 for(let group of groups)for(let w of group){let e=w.exercises.find(x=>x.name.toLowerCase()===name.toLowerCase());if(e&&e.sets.some(s=>s.done))return estimate(e)}
 return null
 }
-function recipesPage(){return '<div class="grid">'+card('Мои продукты и рецепты','<div class="actions">'+button('+ Продукт','newProduct','','primary')+button('+ Рецепт','newRecipe')+'</div><div class="section list">'+(db.foods.length?db.foods.map(f=>'<div class="item"><div><strong>'+esc(f.name)+'</strong><br><small>'+ (f.kind==='recipe'?'Рецепт':'Продукт')+' · '+foodInfo(f)+' / 100 г'+(f.kind==='recipe'?' · порция '+fmt(f.serving)+' г':'')+'</small></div><div class="actions">'+button('В дневник','pickFood',f.id)+button('Изменить','editProduct',f.id)+button('×','removeProduct',f.id)+'</div></div>').join(''):'<p class="empty">Создайте первый продукт или рецепт.</p>')+'</div>')+'</div>'}
+function recipesPage(){return '<div class="grid">'+card('Каталог рецептов · '+NUTRITION_CATALOG.recipes.length,'<div class="fields"><label>Поиск<input id="catalogSearch" placeholder="Название блюда"></label><label>Фильтр<select id="catalogFilter"><option value="">Все рецепты</option><option>быстрый</option><option>высокобелковый</option><option>вегетарианский</option><option>растительный</option><option>завтрак</option><option>обед</option><option>ужин</option><option>перекус</option></select></label></div><div id="catalogResults" class="section">'+catalogRows()+'</div>')+card('Мои продукты и рецепты','<div class="actions">'+button('+ Продукт','newProduct','','primary')+button('+ Рецепт','newRecipe')+'</div><div class="section list">'+(db.foods.length?db.foods.map(f=>'<div class="item"><div><strong>'+esc(f.name)+'</strong><br><small>'+ (f.kind==='recipe'?'Рецепт':'Продукт')+' · '+foodInfo(f)+' / 100 г'+(f.kind==='recipe'?' · порция '+fmt(f.serving)+' г':'')+'</small></div><div class="actions">'+button('В дневник','pickFood',f.id)+button('Изменить','editProduct',f.id)+button('×','removeProduct',f.id)+'</div></div>').join(''):'<p class="empty">Создайте первый продукт или рецепт.</p>')+'</div>')+'</div>'}
+function catalogRows(){
+  const q=($('catalogSearch')?.value||'').trim().toLocaleLowerCase('ru'),filter=$('catalogFilter')?.value||'';
+  const rows=NUTRITION_CATALOG.recipes.filter(r=>r.name.toLocaleLowerCase('ru').includes(q)&&(!filter||r.mealType===filter||r.tags.includes(filter)));
+  return rows.length?rows.map(r=>'<div class="item"><div><strong>'+esc(r.name)+'</strong><br><small>'+esc(r.mealType)+' · '+r.minutes+' мин · '+fmt(r.totals.k/r.portions)+' ккал / порция</small></div><div class="actions">'+button('Рецепт','catalogDetail',r.id)+button('Добавить','pickFood',r.id)+'</div></div>').join(''):'<p class="empty">Ничего не найдено</p>';
+}
+function catalogDetail(id){
+  const r=NUTRITION_CATALOG.recipes.find(x=>x.id===id);if(!r)return;
+  modal(r.name,'<p class="muted">'+esc(r.tags.join(' · '))+' · '+r.minutes+' мин · '+r.portions+' порц.</p><h3 class="section">Ингредиенты</h3>'+r.ingredients.map(i=>'<div class="item"><span>'+esc(i.name)+'</span><strong>'+fmt(i.grams)+' г</strong></div>').join('')+'<h3 class="section">Приготовление</h3><ol>'+r.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><p>'+foodInfo({k:r.totals.k/r.portions,p:r.totals.p/r.portions,f:r.totals.f/r.portions,c:r.totals.c/r.portions})+' / порция</p><p class="note">Вес готового блюда и КБЖУ на 100 г приблизительные. При добавлении укажите фактический вес.</p><div class="actions">'+button('Добавить в дневник','pickFood',r.id,'primary')+'</div>');
+}
 const goalNames=[['fast','Быстрое похудение · −20%'],['slow','Плавное похудение · −12,5%'],['maintain','Поддержание веса'],['gain','Набор массы · +12,5%'],['bulk','Интенсивный набор · +20%']];
 const activityLevels=[[1.2,'Сидячий'],[1.375,'Лёгкая активность'],[1.55,'Умеренная активность'],[1.725,'Высокая активность'],[1.9,'Ежедневные интенсивные тренировки']];
 function profilePage(){let p=db.profile,g=calc(),week=g.delta*7/7700,month=g.delta*30/7700;
@@ -98,7 +107,7 @@ function modal(title,body){$('modalTitle').textContent=title;$('modalBody').inne
 function closeModal(){if(typeof disposePhoto==='function')disposePhoto();$('modal').classList.add('hidden');$('modalBody').innerHTML=''}
 const submit=label=>'<div class="actions"><button class="primary" type="submit">'+label+'</button>'+button('Отмена','close')+'</div>';
 function pickFood(id){let f=findFood(id);if(!f)return;
-modal(f.name,'<form id="pickForm" data-id="'+esc(id)+'"><p class="muted">'+foodInfo(f)+' / 100 г</p><div class="fields section">'+selectField('Приём пищи','meal',meals.map(m=>[m,m]),meals[0])+field('Вес, г','grams','number',100,'min="0.1" max="100000" step="any" required')+field('Вес одной штуки / порции, г','unitWeight','number',f.serving||100,'min="0.1" max="100000" step="any" required')+field('Количество штук / порций','units','number',1,'min="0.01" max="10000" step="any" required')+'</div><p id="pickPreview" class="note"></p>'+submit('Добавить в дневник')+'</form>');updatePick()}
+modal(f.name,'<form id="pickForm" data-id="'+esc(id)+'"><p class="muted">'+foodInfo(f)+' / 100 г</p><div class="fields section">'+selectField('Приём пищи','meal',meals.map(m=>[m,m]),meals[0])+field('Вес, г','grams','number',f.serving||100,'min="0.1" max="100000" step="any" required')+field('Вес одной штуки / порции, г','unitWeight','number',f.serving||100,'min="0.1" max="100000" step="any" required')+field('Количество штук / порций','units','number',1,'min="0.01" max="10000" step="any" required')+'</div><p id="pickPreview" class="note"></p>'+submit('Добавить в дневник')+'</form>');updatePick()}
 function updatePick(){let form=$('pickForm');if(!form)return;let f=findFood(form.dataset.id);$('pickPreview').textContent=foodInfo(scale(f,num(form.elements.grams.value)))}
 function editFood(id){let e=peek().food.find(x=>x.id===id);if(!e)return;
 modal('Изменить запись','<form id="editFoodForm" data-id="'+esc(id)+'"><p>'+esc(e.name)+'</p><div class="fields section">'+selectField('Приём пищи','meal',meals.map(m=>[m,m]),e.meal)+field('Вес, г','grams','number',e.grams,'min="0.1" max="100000" step="any" required')+'</div>'+submit('Сохранить')+'</form>')}
@@ -106,7 +115,7 @@ function productForm(id=''){let f=db.foods.find(x=>x.id===id);if(f?.kind==='reci
 modal(f?'Изменить продукт':'Новый продукт','<form id="productForm" data-id="'+esc(id)+'"><div class="fields">'+field('Название','name','text',f?.name||'','maxlength="100" required')+field('Ккал / 100 г','k','number',f?.k??0,'min="0" max="1000" step="any" required')+field('Белки / 100 г','p','number',f?.p??0,'min="0" max="100" step="any" required')+field('Жиры / 100 г','f','number',f?.f??0,'min="0" max="100" step="any" required')+field('Углеводы / 100 г','c','number',f?.c??0,'min="0" max="100" step="any" required')+'</div>'+submit('Сохранить')+'</form>')}
 let recipeDraft=[];
 function recipeForm(id=''){let f=db.foods.find(x=>x.id===id);recipeDraft=f?.ingredients?f.ingredients.map(x=>({...x})):[];
-modal(f?'Изменить рецепт':'Новый рецепт','<form id="recipeForm" data-id="'+esc(id)+'"><div class="fields">'+field('Название','name','text',f?.name||'','maxlength="100" required')+field('Вес готового блюда, г','yield','number',f?.yield||'','min="0.1" max="100000" step="any" required')+field('Количество порций','portions','number',f?.portions||1,'min="1" max="1000" step="1" required')+'</div><div class="section"><h3>Ингредиенты</h3><div class="fields">'+selectField('Продукт','ingredient',allFoods().filter(x=>x.id!==id&&x.kind!=='recipe').map(x=>[x.id,x.name]),'b0')+field('Вес, г','ingredientGrams','number',100,'min="0.1" max="100000" step="any"')+'</div><div class="actions">'+button('+ Добавить ингредиент','addIngredient')+'</div><div id="ingredientList"></div><p id="recipePreview" class="note"></p></div>'+submit('Сохранить рецепт')+'</form>');renderIngredients()}
+modal(f?'Изменить рецепт':'Новый рецепт','<form id="recipeForm" data-id="'+esc(id)+'"><div class="fields">'+field('Название','name','text',f?.name||'','maxlength="100" required')+field('Вес готового блюда, г','yield','number',f?.yield||'','min="0.1" max="100000" step="any" required')+field('Количество порций','portions','number',f?.portions||1,'min="1" max="1000" step="1" required')+'</div><div class="section"><h3>Ингредиенты</h3><div class="fields">'+selectField('Продукт','ingredient',allFoods().filter(x=>x.id!==id&&x.kind!=='recipe'&&x.kind!=='catalogRecipe').map(x=>[x.id,x.name]),'b0')+field('Вес, г','ingredientGrams','number',100,'min="0.1" max="100000" step="any"')+'</div><div class="actions">'+button('+ Добавить ингредиент','addIngredient')+'</div><div id="ingredientList"></div><p id="recipePreview" class="note"></p></div>'+submit('Сохранить рецепт')+'</form>');renderIngredients()}
 function recipeTotal(){return sum(recipeDraft.map(x=>scale(x.snapshot,x.grams)))}
 function renderIngredients(){let el=$('ingredientList');if(!el)return;el.innerHTML=recipeDraft.map((x,i)=>'<div class="item"><span>'+esc(x.name)+' · '+fmt(x.grams)+' г</span>'+button('×','removeIngredient',i)+'</div>').join('');updateRecipe()}
 function updateRecipe(){let form=$('recipeForm');if(!form)return;let y=num(form.elements.yield.value),n=num(form.elements.portions.value),t=recipeTotal();$('recipePreview').textContent=y>0&&n>0? 'На 100 г: '+foodInfo(scale(t,10000/y))+' · На порцию: '+foodInfo(scale(t,100/n)):'Укажите вес готового блюда и число порций.'}
@@ -141,6 +150,7 @@ case 'water':day().water.push(num(id));commit();break;
 case 'waterCustom':modal('Добавить воду','<form id="waterForm">'+field('Объём, мл','amount','number',300,'min="1" max="10000" required')+submit('Добавить')+'</form>');break;
 case 'waterUndo':if(peek().water.length){day().water.pop();commit()}else toast('Нет записи для отмены');break;
 case 'pickFood':pickFood(id);break;
+case 'catalogDetail':catalogDetail(id);break;
 case 'editFood':editFood(id);break;
 case 'removeFood':removeFrom(day().food,id);commit();break;
 case 'newProduct':productForm();break;
@@ -168,11 +178,11 @@ case 'import':$('importFile').click();break;
 }}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.tab!==undefined){tab=+b.dataset.tab;render();return}if(b.dataset.act)onAction(b.dataset.act,b.dataset.id||'')});
 $('date').addEventListener('change',e=>{if(/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)){selected=e.target.value;render()}});
-document.addEventListener('input',e=>{let t=e.target;if(t.id==='foodSearch')$('foodResults').innerHTML=foodRows(t.value);
+document.addEventListener('input',e=>{let t=e.target;if(t.id==='catalogSearch')$('catalogResults').innerHTML=catalogRows();if(t.id==='foodSearch')$('foodResults').innerHTML=foodRows(t.value);
 let f=t.closest('form');if(f?.id==='pickForm'){if(t.name==='unitWeight'||t.name==='units')f.elements.grams.value=round(num(f.elements.unitWeight.value)*num(f.elements.units.value),3);updatePick()}
 if(f?.id==='recipeForm')updateRecipe();
 });
-document.addEventListener('change',async e=>{let t=e.target;
+document.addEventListener('change',async e=>{let t=e.target;if(t.id==='catalogFilter')$('catalogResults').innerHTML=catalogRows();
 if(t.dataset.workMinutes){let w=workoutById(t.dataset.workMinutes);if(w&&t.checkValidity()&&t.value){w.minutes=num(t.value);commit()}else if(w)t.value=w.minutes??45;return}
 if(t.dataset.set?.endsWith('|type')){let [w,i,j]=t.dataset.set.split('|'),s=workoutById(w)?.exercises[+i]?.sets[+j];if(s&&setKinds.includes(t.value)){s.type=t.value;commit()}return}
 if(t.dataset.set){let [w,i,j,k]=t.dataset.set.split('|'),work=workoutById(w),s=work?.exercises[+i]?.sets[+j];if(!s)return;if(k==='done'){s.done=t.checked;if(s.done)recordPR(work)}else{if(!t.checkValidity()||t.value===''){t.value=s[k];return}s[k]=num(t.value);if(s.done)recordPR(work)}save();if(k==='done')render();return}
@@ -300,6 +310,6 @@ $('installApp').addEventListener('click',async()=>{
 });
 if('serviceWorker' in navigator && window.isSecureContext && location.protocol!=='file:'){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./sw.js?v=5').catch(error=>console.warn('Не удалось включить офлайн-режим',error));
+    navigator.serviceWorker.register('./sw.js?v=6').catch(error=>console.warn('Не удалось включить офлайн-режим',error));
   });
 }
