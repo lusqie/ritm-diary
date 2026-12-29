@@ -2,7 +2,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num=v=>Number(v)||0, round=(v,n=1)=>Number(v.toFixed(n)), fmt=v=>round(v).toLocaleString('ru-RU',{maximumFractionDigits:1});
+const num=v=>Number(v)||0, round=(v,n=1)=>Number(v.toFixed(n)), fmt=v=>round(v).toLocaleString(appLanguage==='en'?'en-US':appLanguage==='uk'?'uk-UA':'ru-RU',{maximumFractionDigits:1});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
 function dateKey(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function shiftDate(s,n){let d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return dateKey(d)}
@@ -35,7 +35,7 @@ let storageOK=true,db=initial();
 try{let raw=localStorage.getItem(KEY);if(raw){let x=JSON.parse(raw);if(x.version===1&&x.profile&&x.days)db={...initial(),...x,profile:{...initial().profile,...x.profile}}}}catch(e){storageOK=false}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db));storageOK=true}catch(e){storageOK=false;toast('Не удалось сохранить данные в браузере. Сделайте экспорт.')}} 
 let selected=dateKey(),tab=0,toastHandle;
-function toast(s){$('toast').textContent=s;$('toast').classList.remove('hidden');clearTimeout(toastHandle);toastHandle=setTimeout(()=>$('toast').classList.add('hidden'),3200)}
+function toast(s){$('toast').textContent=tr(s);$('toast').classList.remove('hidden');clearTimeout(toastHandle);toastHandle=setTimeout(()=>$('toast').classList.add('hidden'),3200)}
 function day(){return db.days[selected]??(db.days[selected]={food:[],water:[],activity:[],workouts:[]})}
 function peek(){return db.days[selected]||{food:[],water:[],activity:[],workouts:[]}}
 const allFoods=()=>[...NUTRITION_CATALOG.products,...NUTRITION_CATALOG.recipes,...seed.filter(f=>['b11','b12','b14','b15','b16','b26','b36','b37'].includes(f.id)),...db.foods];
@@ -57,7 +57,7 @@ const button=(label,act,id='',cls='small')=>'<button type="button" class="'+cls+
 function card(title,body,cls='full'){return '<section class="card '+cls+'"><div class="cardhead"><h2>'+title+'</h2></div>'+body+'</section>'}
 function bar(label,v,max,color,unit='г'){let pct=max>0?v/max*100:0;return '<div class="metric"><div class="between"><strong>'+label+'</strong><small>'+fmt(v)+' / '+fmt(max)+' '+unit+'</small></div><div class="bar" style="--accent:'+(pct>100?'var(--orange)':color)+';--pct:'+Math.min(100,Math.max(0,pct))+'%"><i></i></div></div>'}
 function render(){renderNav();$('title').textContent=names[tab];$('date').value=selected;
-$('view').innerHTML=[dashboard,foodPage,activityPage,recipesPage,profilePage][tab]();if(!storageOK)toast('Хранение недоступно. Используйте экспорт.')}
+$('view').innerHTML=[dashboard,foodPage,activityPage,recipesPage,profilePage][tab]();localizeTree($('view'));localizeTree($('nav'));if(!storageOK)toast('Хранение недоступно. Используйте экспорт.')}
 function dashboard(){let t=totals(),g=calc(),w=peek().water.reduce((a,b)=>a+num(b),0),left=g.target-t.k,pct=t.k/g.target*100;
 let hero='<section class="card full hero"><div class="ring" style="--accent:'+(left<0?'var(--orange)':'var(--green)')+';--pct:'+Math.min(100,Math.max(0,pct))+'%"><div class="ringinner"><span class="big">'+fmt(t.k)+'</span><small>ккал</small></div></div><div class="heroInfo"><div class="eyebrow">Питание за день</div><h2>'+(left<0?'Превышение':'Осталось')+' '+fmt(Math.abs(left))+' ккал</h2><small>Цель '+fmt(g.target)+' ккал</small><div class="stats"><div class="stat"><small>Белки</small><strong>'+fmt(t.p)+' г</strong></div><div class="stat"><small>Жиры</small><strong>'+fmt(t.f)+' г</strong></div><div class="stat"><small>Углеводы</small><strong>'+fmt(t.c)+' г</strong></div></div></div></section>';
 let macros=card('Баланс КБЖУ',bar('Калории',t.k,g.target,'var(--green)','ккал')+bar('Белки',t.p,g.p,'var(--blue)')+bar('Жиры',t.f,g.f,'#bb96ff')+bar('Углеводы',t.c,g.c,'var(--green)'),'half');
@@ -67,8 +67,8 @@ let acts=activityCalories();
 return '<div class="grid">'+hero+macros+water+card('Активность','<div class="between"><span>Расход на активность</span><strong>'+fmt(acts)+' ккал</strong></div><p class="note">Тренировок в журнале: '+peek().workouts.length+'</p><div class="actions">'+button('Открыть журнал','goActivity')+'</div>','full')+food+'</div>'}
 function field(label,name,type='number',value='',attrs=''){return '<label>'+label+'<input name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>'}
 function selectField(label,name,options,value){return '<label>'+label+'<select name="'+name+'">'+options.map(([v,t])=>'<option value="'+esc(v)+'" '+(String(v)===String(value)?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>'}
-function foodInfo(f){return fmt(f.k)+' ккал · Б '+fmt(f.p)+' · Ж '+fmt(f.f)+' · У '+fmt(f.c)}
-function foodRows(query=''){let q=query.trim().toLocaleLowerCase('ru');let items=allFoods().filter(f=>f.name.toLocaleLowerCase('ru').includes(q));return items.length?items.map(f=>'<div class="item"><div><strong>'+esc(f.name)+'</strong><br><small>'+foodInfo(f)+' / 100 г</small></div>'+button('Добавить','pickFood',f.id)+'</div>').join(''):'<p class="empty">Ничего не найдено</p>'}
+function foodInfo(f){return fmt(f.k)+' '+tr('ккал')+' · '+tr('Б')+' '+fmt(f.p)+' · '+tr('Ж')+' '+fmt(f.f)+' · '+tr('У')+' '+fmt(f.c)}
+function foodRows(query=''){let locale=appLanguage==='uk'?'uk-UA':appLanguage==='en'?'en-US':'ru-RU',q=query.trim().toLocaleLowerCase(locale);let items=allFoods().filter(f=>tr(f.name).toLocaleLowerCase(locale).includes(q)||f.name.toLocaleLowerCase(locale).includes(q));return items.length?items.map(f=>'<div class="item"><div><strong>'+esc(tr(f.name))+'</strong><br><small>'+foodInfo(f)+' / 100 г</small></div>'+button('Добавить','pickFood',f.id)+'</div>').join(''):'<p class="empty">Ничего не найдено</p>'}
 function foodPage(){return '<div class="grid">'+card('Добавить по фото','<p class="muted">Распознайте блюдо на фотографии и проверьте вес и КБЖУ перед добавлением.</p><div class="actions"><button type="button" class="primary" data-photo-open>📷 Распознать еду</button></div>')+card('Поиск продуктов','<input id="foodSearch" class="search" placeholder="Например, гречка" aria-label="Поиск продукта"><div id="foodResults" class="foodlist">'+foodRows()+'</div><div class="actions">'+button('Создать продукт','newProduct')+button('Создать рецепт','newRecipe')+'</div><p class="note">Значения базовых продуктов ориентировочные. Для точного учёта создайте продукт по этикетке.</p>')+'</div>'}
 const activityTypes=[['Силовая тренировка',5],['Бег',8],['Быстрая ходьба',4.3],['Велосипед',6],['Плавание',6],['Домашняя тренировка',5],['Шаги',3.3],['Своя активность',0]];
 function estimatedRecords(){
@@ -87,11 +87,11 @@ let groups=[same.slice(0,Math.max(0,idx)).reverse(),...dates.map(d=>[...db.days[
 for(let group of groups)for(let w of group){let e=w.exercises.find(x=>x.name.toLowerCase()===name.toLowerCase());if(e&&e.sets.some(s=>s.done))return estimate(e)}
 return null
 }
-function recipesPage(){return '<div class="grid">'+card('Каталог рецептов · '+NUTRITION_CATALOG.recipes.length,'<div class="fields"><label>Поиск<input id="catalogSearch" placeholder="Название блюда"></label><label>Фильтр<select id="catalogFilter"><option value="">Все рецепты</option><option>быстрый</option><option>высокобелковый</option><option>вегетарианский</option><option>растительный</option><option>завтрак</option><option>обед</option><option>ужин</option><option>перекус</option></select></label></div><div id="catalogResults" class="section">'+catalogRows()+'</div>')+card('Мои продукты и рецепты','<div class="actions">'+button('+ Продукт','newProduct','','primary')+button('+ Рецепт','newRecipe')+'</div><div class="section list">'+(db.foods.length?db.foods.map(f=>'<div class="item"><div><strong>'+esc(f.name)+'</strong><br><small>'+ (f.kind==='recipe'?'Рецепт':'Продукт')+' · '+foodInfo(f)+' / 100 г'+(f.kind==='recipe'?' · порция '+fmt(f.serving)+' г':'')+'</small></div><div class="actions">'+button('В дневник','pickFood',f.id)+button('Изменить','editProduct',f.id)+button('×','removeProduct',f.id)+'</div></div>').join(''):'<p class="empty">Создайте первый продукт или рецепт.</p>')+'</div>')+'</div>'}
+function recipesPage(){return '<div class="grid">'+card('Каталог рецептов · '+NUTRITION_CATALOG.recipes.length,'<div class="fields"><label>Поиск<input id="catalogSearch" placeholder="Название блюда"></label><label>Фильтр<select id="catalogFilter"><option value="">Все рецепты</option>'+['быстрый','высокобелковый','вегетарианский','растительный','завтрак','обед','ужин','перекус'].map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('')+'</select></label></div><div id="catalogResults" class="section">'+catalogRows()+'</div>')+card('Мои продукты и рецепты','<div class="actions">'+button('+ Продукт','newProduct','','primary')+button('+ Рецепт','newRecipe')+'</div><div class="section list">'+(db.foods.length?db.foods.map(f=>'<div class="item"><div><strong>'+esc(f.name)+'</strong><br><small>'+ (f.kind==='recipe'?'Рецепт':'Продукт')+' · '+foodInfo(f)+' / 100 г'+(f.kind==='recipe'?' · порция '+fmt(f.serving)+' г':'')+'</small></div><div class="actions">'+button('В дневник','pickFood',f.id)+button('Изменить','editProduct',f.id)+button('×','removeProduct',f.id)+'</div></div>').join(''):'<p class="empty">Создайте первый продукт или рецепт.</p>')+'</div>')+'</div>'}
 function catalogRows(){
-  const q=($('catalogSearch')?.value||'').trim().toLocaleLowerCase('ru'),filter=$('catalogFilter')?.value||'';
-  const rows=NUTRITION_CATALOG.recipes.filter(r=>r.name.toLocaleLowerCase('ru').includes(q)&&(!filter||r.mealType===filter||r.tags.includes(filter)));
-  return rows.length?rows.map(r=>'<div class="item"><div><strong>'+esc(r.name)+'</strong><br><small>'+esc(r.mealType)+' · '+r.minutes+' мин · '+fmt(r.totals.k/r.portions)+' ккал / порция</small></div><div class="actions">'+button('Рецепт','catalogDetail',r.id)+button('Добавить','pickFood',r.id)+'</div></div>').join(''):'<p class="empty">Ничего не найдено</p>';
+  const q=($('catalogSearch')?.value||'').trim().toLocaleLowerCase(appLanguage==='en'?'en-US':appLanguage==='uk'?'uk-UA':'ru-RU'),filter=$('catalogFilter')?.value||'';
+  const rows=NUTRITION_CATALOG.recipes.filter(r=>(tr(r.name).toLocaleLowerCase(appLanguage==='en'?'en-US':appLanguage==='uk'?'uk-UA':'ru-RU').includes(q)||r.name.toLocaleLowerCase('ru').includes(q))&&(!filter||r.mealType===filter||r.tags.includes(filter)));
+  return rows.length?rows.map(r=>'<div class="item"><div><strong>'+esc(tr(r.name))+'</strong><br><small>'+esc(r.mealType)+' · '+r.minutes+' мин · '+fmt(r.totals.k/r.portions)+' ккал / порция</small></div><div class="actions">'+button('Рецепт','catalogDetail',r.id)+button('Добавить','pickFood',r.id)+'</div></div>').join(''):'<p class="empty">Ничего не найдено</p>';
 }
 function catalogDetail(id){
   const r=NUTRITION_CATALOG.recipes.find(x=>x.id===id);if(!r)return;
@@ -100,10 +100,10 @@ function catalogDetail(id){
 const goalNames=[['fast','Быстрое похудение · −20%'],['slow','Плавное похудение · −12,5%'],['maintain','Поддержание веса'],['gain','Набор массы · +12,5%'],['bulk','Интенсивный набор · +20%']];
 const activityLevels=[[1.2,'Сидячий'],[1.375,'Лёгкая активность'],[1.55,'Умеренная активность'],[1.725,'Высокая активность'],[1.9,'Ежедневные интенсивные тренировки']];
 function profilePage(){let p=db.profile,g=calc(),week=g.delta*7/7700,month=g.delta*30/7700;
-return '<div class="grid">'+card('Профиль','<form id="profileForm"><div class="fields">'+selectField('Пол','sex',[['m','Мужской'],['f','Женский']],p.sex)+field('Возраст','age','number',p.age,'min="18" max="100" required')+field('Рост, см','height','number',p.height,'min="100" max="250" required')+field('Вес, кг','weight','number',p.weight,'min="30" max="350" step="0.1" required')+selectField('Базовая активность','activity',activityLevels,p.activity)+selectField('Цель','goal',goalNames,p.goal)+'</div><hr class="divider"><h3>Целевые макронутриенты</h3><div class="fields section">'+selectField('Способ расчёта','macroMode',[['kg','Граммы на кг веса'],['percent','Проценты калорий']],p.macroMode)+field('Белки','p','number',p.p,'min="0" max="100" step="0.1" required')+field('Жиры','f','number',p.f,'min="0" max="100" step="0.1" required')+field('Углеводы (%)','c','number',p.c,'min="0" max="100" step="0.1" required')+'</div><p class="note">В режиме г/кг углеводы рассчитываются из оставшихся калорий. В режиме процентов сумма Б/Ж/У должна быть 100%.</p><hr class="divider"><h3>Вода и тренировки</h3><div class="fields section">'+field('Вода, мл на кг','waterRate','number',p.waterRate,'min="20" max="60" required')+field('Надбавка за тренировки, мл','waterExtra','number',p.waterExtra,'min="0" max="5000" required')+field('Цель воды вручную, мл (0 — авто)','waterGoal','number',p.waterGoal,'min="0" max="10000" required')+'</div><label class="check section"><input type="checkbox" name="eatBack" '+(p.eatBack?'checked':'')+'> Прибавлять сожжённые калории к дневной норме еды</label><div class="actions"><button class="primary">Сохранить профиль</button></div></form>','half')+
+return '<div class="grid">'+card('Язык / Language / Мова','<label>'+tr('Язык / Language / Мова')+'<select id="languageSelect" aria-label="'+tr('Язык / Language / Мова')+'">'+Object.entries(LANGUAGE_NAMES).map(([code,label])=>'<option value="'+code+'" '+(code===appLanguage?'selected':'')+'>'+label+'</option>').join('')+'</select></label>')+card('Профиль','<form id="profileForm"><div class="fields">'+selectField('Пол','sex',[['m','Мужской'],['f','Женский']],p.sex)+field('Возраст','age','number',p.age,'min="18" max="100" required')+field('Рост, см','height','number',p.height,'min="100" max="250" required')+field('Вес, кг','weight','number',p.weight,'min="30" max="350" step="0.1" required')+selectField('Базовая активность','activity',activityLevels,p.activity)+selectField('Цель','goal',goalNames,p.goal)+'</div><hr class="divider"><h3>Целевые макронутриенты</h3><div class="fields section">'+selectField('Способ расчёта','macroMode',[['kg','Граммы на кг веса'],['percent','Проценты калорий']],p.macroMode)+field('Белки','p','number',p.p,'min="0" max="100" step="0.1" required')+field('Жиры','f','number',p.f,'min="0" max="100" step="0.1" required')+field('Углеводы (%)','c','number',p.c,'min="0" max="100" step="0.1" required')+'</div><p class="note">В режиме г/кг углеводы рассчитываются из оставшихся калорий. В режиме процентов сумма Б/Ж/У должна быть 100%.</p><hr class="divider"><h3>Вода и тренировки</h3><div class="fields section">'+field('Вода, мл на кг','waterRate','number',p.waterRate,'min="20" max="60" required')+field('Надбавка за тренировки, мл','waterExtra','number',p.waterExtra,'min="0" max="5000" required')+field('Цель воды вручную, мл (0 — авто)','waterGoal','number',p.waterGoal,'min="0" max="10000" required')+'</div><label class="check section"><input type="checkbox" name="eatBack" '+(p.eatBack?'checked':'')+'> Прибавлять сожжённые калории к дневной норме еды</label><div class="actions"><button class="primary">Сохранить профиль</button></div></form>','half')+
 card('Расчёты','<div class="list">'+[['BMR',fmt(g.bmr)+' ккал'],['TDEE',fmt(g.tdee)+' ккал'],['Цель без тренировок',fmt(Math.round(g.tdee*(1+goals[p.goal])))+' ккал'],['Белки / жиры / углеводы',fmt(g.p)+' / '+fmt(g.f)+' / '+fmt(g.c)+' г'],['Вода',fmt(g.water)+' мл'],['Прогноз за неделю',(week>0?'+':'')+fmt(week)+' кг'],['Прогноз за 30 дней',(month>0?'+':'')+fmt(month)+' кг']].map(a=>'<div class="item"><span>'+a[0]+'</span><strong>'+a[1]+'</strong></div>').join('')+'</div><p class="note">Формула Миффлина — Сан Жеора. Прогноз приблизительный, из расчёта 7700 ккал на кг. Реальный вес меняется иначе. Для несовершеннолетних и при заболеваниях нормы стоит обсудить со специалистом.</p>','half')+
 card('Экспорт / Импорт данных (JSON)','<p class="muted">Сохраните резервную копию или перенесите дневник на другое устройство. Импорт заменит текущие данные.</p><div class="actions section">'+button('Экспорт JSON','export','','primary')+button('Импорт JSON','import')+'<input id="importFile" type="file" accept=".json,application/json" class="hidden"></div>')+'</div>'}
-function modal(title,body){$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modal').classList.remove('hidden');$('modalBody').querySelector('input,select,button')?.focus()}
+function modal(title,body){$('modalTitle').textContent=tr(title);$('modalBody').innerHTML=body;$('modal').classList.remove('hidden');localizeTree($('modal'));$('modalBody').querySelector('input,select,button')?.focus()}
 function closeModal(){if(typeof disposePhoto==='function')disposePhoto();$('modal').classList.add('hidden');$('modalBody').innerHTML=''}
 const submit=label=>'<div class="actions"><button class="primary" type="submit">'+label+'</button>'+button('Отмена','close')+'</div>';
 function pickFood(id){let f=findFood(id);if(!f)return;
@@ -156,7 +156,7 @@ case 'removeFood':removeFrom(day().food,id);commit();break;
 case 'newProduct':productForm();break;
 case 'newRecipe':recipeForm();break;
 case 'editProduct':productForm(id);break;
-case 'removeProduct':if(confirm('Удалить продукт из вашей базы? Записи дневника сохранятся.')){removeFrom(db.foods,id);commit()}break;
+case 'removeProduct':if(confirm(tr('Удалить продукт из вашей базы? Записи дневника сохранятся.'))){removeFrom(db.foods,id);commit()}break;
 case 'addIngredient':{let f=$('recipeForm'),g=num(f.elements.ingredientGrams.value),item=findFood(f.elements.ingredient.value);if(!item||g<=0||!f.elements.ingredientGrams.reportValidity())break;recipeDraft.push({id:item.id,name:item.name,grams:g,snapshot:{k:item.k,p:item.p,f:item.f,c:item.c}});renderIngredients();break}
 case 'removeIngredient':recipeDraft.splice(num(id),1);renderIngredients();break;
 case 'newWorkout':nameForm('workout');break;
@@ -166,7 +166,7 @@ case 'startTemplate':{let t=db.templates.find(x=>x.id===id);if(t){makeWorkout(t.
 case 'removeTemplate':removeFrom(db.templates,id);commit();break;
 case 'removePR':removeFrom(db.prs,id);commit();break;
 case 'removeActivity':removeFrom(day().activity,id);commit();break;
-case 'removeWorkout':if(confirm('Удалить тренировку за выбранный день?')){removeFrom(day().workouts,id);commit()}break;
+case 'removeWorkout':if(confirm(tr('Удалить тренировку за выбранный день?'))){removeFrom(day().workouts,id);commit()}break;
 case 'addExercise':exerciseTarget=id;nameForm('exercise');break;
 case 'addSet':{let [w,i]=id.split('|'),e=workoutById(w)?.exercises[+i];if(e){let s=e.sets.at(-1)||{weight:0,reps:8};e.sets.push({weight:s.weight,reps:s.reps,done:false});commit()}break}
 case 'removeSet':{let [w,i,j]=id.split('|'),e=workoutById(w)?.exercises[+i];if(e){e.sets.splice(+j,1);commit()}break}
@@ -182,12 +182,12 @@ document.addEventListener('input',e=>{let t=e.target;if(t.id==='catalogSearch')$
 let f=t.closest('form');if(f?.id==='pickForm'){if(t.name==='unitWeight'||t.name==='units')f.elements.grams.value=round(num(f.elements.unitWeight.value)*num(f.elements.units.value),3);updatePick()}
 if(f?.id==='recipeForm')updateRecipe();
 });
-document.addEventListener('change',async e=>{let t=e.target;if(t.id==='catalogFilter')$('catalogResults').innerHTML=catalogRows();
+document.addEventListener('change',async e=>{let t=e.target;if(t.id==='languageSelect'){setLanguage(t.value);$('languageSelect')?.focus();return}if(t.id==='catalogFilter')$('catalogResults').innerHTML=catalogRows();
 if(t.dataset.workMinutes){let w=workoutById(t.dataset.workMinutes);if(w&&t.checkValidity()&&t.value){w.minutes=num(t.value);commit()}else if(w)t.value=w.minutes??45;return}
 if(t.dataset.set?.endsWith('|type')){let [w,i,j]=t.dataset.set.split('|'),s=workoutById(w)?.exercises[+i]?.sets[+j];if(s&&setKinds.includes(t.value)){s.type=t.value;commit()}return}
 if(t.dataset.set){let [w,i,j,k]=t.dataset.set.split('|'),work=workoutById(w),s=work?.exercises[+i]?.sets[+j];if(!s)return;if(k==='done'){s.done=t.checked;if(s.done)recordPR(work)}else{if(!t.checkValidity()||t.value===''){t.value=s[k];return}s[k]=num(t.value);if(s.done)recordPR(work)}save();if(k==='done')render();return}
 if(t.closest('form')?.id==='profileForm'&&t.name==='macroMode'){let f=t.form;if(t.value==='percent'){f.elements.p.value=30;f.elements.f.value=25;f.elements.c.value=45}else{f.elements.p.value=1.6;f.elements.f.value=0.8;f.elements.c.value=0}}
-if(t.id==='importFile'&&t.files[0]){try{let x=JSON.parse(await t.files[0].text());validateImport(x);if(!confirm('Заменить текущие данные импортированной копией?')){t.value='';return}db=x;save();render();toast('Данные импортированы')}catch(err){toast('Не удалось импортировать файл: '+err.message);t.value=''}}
+if(t.id==='importFile'&&t.files[0]){try{let x=JSON.parse(await t.files[0].text());validateImport(x);if(!confirm(tr('Заменить текущие данные импортированной копией?'))){t.value='';return}db=x;save();render();toast('Данные импортированы')}catch(err){toast(tr('Не удалось импортировать файл: ')+tr(err.message));t.value=''}}
 });
 document.addEventListener('submit',e=>{let f=e.target;if(!f.id)return;e.preventDefault();let v=Object.fromEntries(new FormData(f)),id=f.dataset.id||'';
 switch(f.id){
@@ -284,11 +284,15 @@ e.sets.map((s,j)=>{let key=w.id+'|'+i+'|'+j;return '<div class="setrow"><small>'
 '<input aria-label="Вес" type="number" min="0" max="1000" step="0.1" value="'+num(s.weight)+'" data-set="'+esc(key+'|weight')+'">'+
 '<input aria-label="Повторения" type="number" min="1" max="1000" value="'+num(s.reps)+'" data-set="'+esc(key+'|reps')+'">'+
 '<input aria-label="Выполнено" type="checkbox" '+(s.done?'checked':'')+' data-set="'+esc(key+'|done')+'">'+button('◷','rest')+button('×','removeSet',key)+'</div>'+
-'<div class="setdetail"><select aria-label="Тип подхода" data-set="'+esc(key+'|type')+'">'+setKinds.map(k=>'<option '+(k===(s.type||'Рабочий')?'selected':'')+'>'+k+'</option>').join('')+'</select>'+
+'<div class="setdetail"><select aria-label="Тип подхода" data-set="'+esc(key+'|type')+'">'+setKinds.map(k=>'<option value="'+esc(k)+'" '+(k===(s.type||'Рабочий')?'selected':'')+'>'+esc(k)+'</option>').join('')+'</select>'+
 '<div class="actions">'+button('−2,5','weightMinus',key)+button('+2,5','weightPlus',key)+'</div></div>'}).join('')+'</div>').join('')+
 '<div class="actions">'+button('+ Упражнение','addExercise',w.id)+'</div></div>';
 }
 render();
+document.documentElement.lang=appLanguage;
+document.title=tr('Ритм — дневник питания и тренировок');
+const initialManifest=document.querySelector('link[rel="manifest"]');if(initialManifest&&appLanguage!=='ru')initialManifest.href='manifest-'+appLanguage+'.webmanifest';
+localizeTree(document.body);
 let installPrompt=null;
 window.addEventListener('beforeinstallprompt',event=>{
   event.preventDefault();
@@ -310,6 +314,6 @@ $('installApp').addEventListener('click',async()=>{
 });
 if('serviceWorker' in navigator && window.isSecureContext && location.protocol!=='file:'){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('./sw.js?v=6').catch(error=>console.warn('Не удалось включить офлайн-режим',error));
+    navigator.serviceWorker.register('./sw.js?v=7').catch(error=>console.warn('Не удалось включить офлайн-режим',error));
   });
 }
